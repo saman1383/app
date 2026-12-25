@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Saman VPN's shield and S monogram, white for notifications and Quick Settings. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.45"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12,2.3L19.4,5.2V11.5L18.5,14.4L16.4,17.3L12,21L7.6,17.3L5.5,14.4L4.6,11.5V5.2Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M15.6,7.6H11.3L9.6,8L8.6,9L8.3,10L9.1,10.8L10.6,11.3L13.4,12.1L14.8,12.8L15.4,13.8V15L14.3,16L12.8,16.6H8.4" />
+</vector>
