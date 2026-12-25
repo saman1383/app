@@ -1,0 +1,156 @@
+name: Windows release
+
+# The public Windows build is published independently of the all-platform
+# tag workflow. The Windows-specific tag does not trigger that workflow.
+on:
+  push:
+    branches: [arena/d984d184-app]
+    paths:
+      - '.github/workflows/windows-release.yml'
+      - 'app/**'
+      - 'core/**'
+      - 'scripts/build-windows.ps1'
+      - 'scripts/build-windows-tun.ps1'
+      - 'scripts/signing-key.ps1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/arena/d984d184-app'
+    runs-on: windows-latest
+    timeout-minutes: 75
+    permissions:
+      contents: write
+    env:
+      SAMAN_VPN_SIGNING_KEY: ${{ secrets.SAMAN_VPN_SIGNING_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+      - name: Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: WARP engine
+        uses: ./.github/actions/warp-engine
+        with:
+          platforms: windows-x86_64.zip=windows-x64
+      - name: Build profile
+        uses: ./.github/actions/build-profile
+        with:
+          repository: ${{ secrets.PROFILE_MODULE_REPO }}
+          ssh-key: ${{ secrets.PROFILE_MODULE_KEY }}
+          key: ${{ secrets.PROFILE_RELAY_KEY }}
+      - id: version
+        name: Version
+        shell: bash
+        run: |
+          set -euo pipefail
+          v="$(sed -n 's/^version:[[:space:]]*\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' app/pubspec.yaml)"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'invalid app version' >&2; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Build Windows x64
+        shell: pwsh
+        env:
+          SAMAN_PROFILE_KEY: ${{ secrets.PROFILE_RELAY_KEY }}
+        run: ./scripts/build-windows.ps1
+      - name: Verify packages and create checksums
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cp "dist/Saman-VPN-$VERSION-Windows-Setup-x64.exe" release/Saman-VPN-Windows-Setup-x64.exe
+          cp "dist/Saman-VPN-$VERSION-Windows-x64.zip" release/Saman-VPN-Windows-x64.zip
+          py=python3
+          command -v "$py" >/dev/null || py=python
+          "$py" - "$VERSION" <<'PY'
+          import hashlib
+          import pathlib
+          import subprocess
+          import sys
+          import tempfile
+          import zipfile
+
+          version = sys.argv[1]
+          root = pathlib.Path('release')
+          names = ['Saman-VPN-Windows-Setup-x64.exe', 'Saman-VPN-Windows-x64.zip']
+          with (root / names[0]).open('rb') as installer:
+              if installer.read(2) != b'MZ' or (root / names[0]).stat().st_size < 1_000_000:
+                  raise SystemExit('installer is not a Windows executable')
+          required = {
+              'Saman VPN/saman-vpn.exe',
+              'Saman VPN/flutter_windows.dll',
+              'Saman VPN/d3dcompiler_47.dll',
+              'Saman VPN/core/saman-vpn-core.exe',
+              'Saman VPN/core/saman-vpn-tun.exe',
+          }
+          with zipfile.ZipFile(root / names[1]) as package:
+              if package.testzip() is not None:
+                  raise SystemExit('portable archive has a corrupt member')
+              missing = required - set(package.namelist())
+              if missing:
+                  raise SystemExit('portable archive is missing: ' + ', '.join(sorted(missing)))
+              with tempfile.TemporaryDirectory() as temp:
+                  exe = pathlib.Path(package.extract('Saman VPN/core/saman-vpn-core.exe', temp))
+                  actual = subprocess.check_output([str(exe), '-version'], text=True).strip()
+                  if actual != version:
+                      raise SystemExit(f'packaged core reports {actual!r}, expected {version!r}')
+          lines = []
+          for name in names:
+              digest = hashlib.sha256()
+              with (root / name).open('rb') as item:
+                  for chunk in iter(lambda: item.read(1024 * 1024), b''):
+                      digest.update(chunk)
+              lines.append(f'{digest.hexdigest()}  {name}')
+          lines.append(f'# Saman VPN version: {version}')
+          (root / 'SHA256SUMS.txt').write_text('\n'.join(lines) + '\n', encoding='ascii')
+          print('\n'.join(lines))
+          PY
+          if [ -n "${SAMAN_VPN_SIGNING_KEY:-}" ]; then
+            (cd core && go run ./tools/sign ../release/SHA256SUMS.txt)
+          else
+            echo '::warning::No SAMAN_VPN_SIGNING_KEY: manual downloads are available, but automatic updates are not signed.'
+          fi
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-release
+          path: release/*
+          if-no-files-found: error
+      - name: Publish GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="windows-v$VERSION"
+          cat > notes.md <<EOF
+          Saman VPN $VERSION for Windows 10/11 x64.
+
+          - Saman-VPN-Windows-Setup-x64.exe: installer.
+          - Saman-VPN-Windows-x64.zip: portable version; extract before running.
+          - SHA256SUMS.txt: checksums for both packages.
+
+          This release is for Windows only. It is not affiliated with Mozilla; a Firefox account is needed for a VPN connection.
+          EOF
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" release/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "Saman VPN $VERSION for Windows" --notes-file notes.md --latest
+          fi

@@ -15,12 +15,12 @@
 | Platform | Package |
 | --- | --- |
 | Android and Android TV | [Universal APK](https://github.com/saman1383/saman-vpn/releases/latest/download/Saman-VPN-Android-universal.apk) · [ARM64](https://github.com/saman1383/saman-vpn/releases/latest/download/Saman-VPN-Android-arm64-v8a.apk) · [ARMv7](https://github.com/saman1383/saman-vpn/releases/latest/download/Saman-VPN-Android-armeabi-v7a.apk) · [x86_64](https://github.com/saman1383/saman-vpn/releases/latest/download/Saman-VPN-Android-x86_64.apk) |
-| Windows | [x64 installer](https://github.com/saman1383/saman-vpn/releases/latest/download/Saman-VPN-Windows-Setup-x64.exe) · [portable ZIP](https://github.com/saman1383/saman-vpn/releases/latest/download/Saman-VPN-Windows-x64.zip) |
+| Windows | [x64 installer](https://github.com/saman1383/app/releases/download/windows-v1.0.0/Saman-VPN-Windows-Setup-x64.exe) · [portable ZIP](https://github.com/saman1383/app/releases/download/windows-v1.0.0/Saman-VPN-Windows-x64.zip) · [release and checksums](https://github.com/saman1383/app/releases/tag/windows-v1.0.0) |
 | macOS | [Universal DMG](https://github.com/saman1383/saman-vpn/releases/latest/download/Saman-VPN-macOS.dmg) · [archive](https://github.com/saman1383/saman-vpn/releases/latest/download/Saman-VPN-macOS.tar.gz) |
 | Linux | [AppImage x86_64](https://github.com/saman1383/saman-vpn/releases/latest/download/Saman-VPN-Linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/saman1383/saman-vpn/releases/latest/download/Saman-VPN-Linux-aarch64.AppImage) · [DEB x86_64](https://github.com/saman1383/saman-vpn/releases/latest/download/Saman-VPN-Linux-amd64.deb) · [RPM x86_64](https://github.com/saman1383/saman-vpn/releases/latest/download/Saman-VPN-Linux-x86_64.rpm) |
 | Server / Docker | [Headless core x86_64](https://github.com/saman1383/saman-vpn/releases/latest/download/saman-vpn-core-linux-amd64.tar.gz) · [ARM64](https://github.com/saman1383/saman-vpn/releases/latest/download/saman-vpn-core-linux-arm64.tar.gz) · [Docker guide](https://github.com/saman1383/saman-vpn/blob/main/docs/DOCKER.md) |
 
-The build workflow produces these packages when the corresponding platform jobs run. The intended release namespace is `saman1383/saman-vpn`; the supplied checkout currently has `saman1383/app` as its remote. No release or remote rename is performed by this checkout. The links in the translated READMEs describe the intended release layout and will not work until that repository is created or the links are redirected.
+Windows 1.0.0 is published from the public repository `saman1383/app` linked above. The other platform links use the intended `saman1383/saman-vpn` namespace and are not published here; they will not work until that repository is created or the links are redirected. The current checkout’s remote remains `saman1383/app`.
 
 ## Features
 
